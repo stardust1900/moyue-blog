@@ -6,6 +6,7 @@ import ArticleCard from './ArticleCard.astro';
 import TagCloud from './TagCloud.astro';
 import Pagination from './Pagination.astro';
 import Icon from './Icon.astro';
+import MultiAd from './MultiAd.astro';
 
 interface Props {
   posts: Post[];
@@ -95,6 +96,11 @@ const featuredHref = featured ? withBase(postHref(featured)) : '#';
     </section>
   )
 }
+
+<!-- 置顶推荐与最新文章之间的多重广告（大尺寸） -->
+<section class="container mx-auto px-4">
+  <MultiAd adSlot="3217296369" size="large" />
+</section>
 
 <!-- Latest -->
 <section class="container mx-auto px-4 py-12">

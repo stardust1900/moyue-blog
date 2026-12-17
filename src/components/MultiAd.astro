@@ -1,0 +1,91 @@
+---
+interface Props {
+  adSlot: string;
+  size?: 'normal' | 'large';
+}
+
+const { adSlot, size = 'normal' } = Astro.props;
+---
+
+<div class:list={['multi-ad-wrap', size === 'large' && 'is-large']} data-multi-ad>
+  <ins
+    class="adsbygoogle"
+    style="display:block"
+    data-ad-format="autorelaxed"
+    data-ad-client="ca-pub-3202703159392077"
+    data-ad-slot={adSlot}
+  ></ins>
+</div>
+
+<style>
+  .multi-ad-wrap {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+  }
+  .multi-ad-wrap.is-filled {
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+  }
+  .multi-ad-wrap.is-large.is-filled {
+    margin-top: 3rem;
+    margin-bottom: 3rem;
+  }
+  .multi-ad-wrap.is-empty {
+    display: none;
+  }
+</style>
+
+<script>
+  declare global {
+    interface Window {
+      adsbygoogle?: unknown[];
+    }
+  }
+
+  function setupMultiAds() {
+    const wrappers = Array.from(document.querySelectorAll<HTMLElement>('[data-multi-ad]'));
+    if (wrappers.length === 0) return;
+
+    wrappers.forEach((wrapper) => {
+      const ins = wrapper.querySelector<HTMLElement>('ins.adsbygoogle');
+      if (!ins) return;
+
+      const evaluate = () => {
+        const status = ins.getAttribute('data-ad-status');
+        const height = ins.getBoundingClientRect().height;
+        const filled = status === 'filled' || (height > 0 && status !== 'unfilled' && status !== 'empty');
+
+        if (filled) {
+          wrapper.classList.add('is-filled');
+          wrapper.classList.remove('is-empty');
+        } else if (status === 'unfilled' || status === 'empty') {
+          wrapper.classList.add('is-empty');
+          wrapper.classList.remove('is-filled');
+        }
+      };
+
+      const observer = new MutationObserver(evaluate);
+      observer.observe(ins, { attributes: true, childList: true, subtree: true });
+
+      [800, 2000, 5000].forEach((ms) => window.setTimeout(evaluate, ms));
+
+      if (!ins.dataset.pushed) {
+        ins.dataset.pushed = 'true';
+        try {
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        } catch (err) {
+          console.warn('[MultiAd] adsbygoogle push failed', err);
+        }
+      }
+
+      evaluate();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupMultiAds);
+  } else {
+    setupMultiAds();
+  }
+</script>

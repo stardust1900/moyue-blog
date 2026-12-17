@@ -8,6 +8,7 @@ import Icon from '../components/Icon.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import TableOfContents from '../components/TableOfContents.astro';
 import Giscus from '../components/Giscus.astro';
+import MultiAd from '../components/MultiAd.astro';
 
 interface Props {
   post: Post;
@@ -56,6 +57,8 @@ const readingTime = estimateReadingTime(post.body);
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_220px] gap-12 max-w-5xl mx-auto">
       <div class="min-w-0">
         <div class="text-5xl mb-8 text-center">{coverEmoji}</div>
+        <!-- 标题与正文之间的多重广告 -->
+        <MultiAd adSlot="3217296369" size="normal" />
         <article class="prose-blog notebook-content">
           {bodyHtml ? <Fragment set:html={bodyHtml} /> : <slot />}
         </article>

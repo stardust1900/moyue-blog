@@ -9,7 +9,7 @@ interface Props {
   headings: Heading[];
 }
 const { headings } = Astro.props;
-const items = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
+const items = headings.filter((h) => h.depth >= 1 && h.depth <= 4);
 ---
 
 {
@@ -19,16 +19,18 @@ const items = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
         <Icon name="list-tree" size={16} />
         目录
       </div>
-      <ul class="space-y-1 border-l border-border">
+      <ul class="space-y-1 border-l border-border max-h-[calc(100vh-8rem)] overflow-y-auto">
         {items.map((h) => (
           <li>
             <a
               href={`#${h.slug}`}
               data-toc={h.slug}
               class:list={[
-                'block w-full text-left py-1 text-sm transition-colors hover:text-primary border-l-2 border-transparent -ml-px pl-3 text-muted-foreground',
-                h.depth === 3 && 'pl-6',
-                h.depth === 4 && 'pl-9',
+                'block w-full text-left py-1 text-sm transition-colors hover:text-primary border-l-2 border-transparent -ml-px text-muted-foreground',
+                h.depth === 1 && 'pl-3',
+                h.depth === 2 && 'pl-6',
+                h.depth === 3 && 'pl-9',
+                h.depth === 4 && 'pl-12',
               ]}
             >
               {h.text}
@@ -43,34 +45,88 @@ const items = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
 <script>
   const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-toc]'));
   if (links.length > 0) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const id = entry.target.id;
-            links.forEach((l) => {
-              const active = l.dataset.toc === id;
-              l.classList.toggle('text-primary', active);
-              l.classList.toggle('font-medium', active);
-              l.classList.toggle('border-primary', active);
-            });
+    const entries = links
+      .map((link) => ({ link, target: document.getElementById(link.dataset.toc!) }))
+      .filter((e): e is { link: HTMLAnchorElement; target: HTMLElement } => Boolean(e.target));
+
+    if (entries.length > 0) {
+      const OFFSET = 88;
+      const list = links[0].closest('ul') as HTMLUListElement | null;
+      let currentIndex = -1;
+      let ticking = false;
+
+      function scrollListTo(link: HTMLAnchorElement) {
+        if (!list || list.scrollHeight <= list.clientHeight) return;
+        const listRect = list.getBoundingClientRect();
+        const linkRect = link.getBoundingClientRect();
+        const linkTop = linkRect.top - listRect.top + list.scrollTop;
+        const linkBottom = linkTop + linkRect.height;
+        const viewTop = list.scrollTop;
+        const viewBottom = viewTop + list.clientHeight;
+        const margin = 24;
+        if (linkTop < viewTop + margin) {
+          list.scrollTop = Math.max(0, linkTop - margin);
+        } else if (linkBottom > viewBottom - margin) {
+          list.scrollTop = linkBottom - list.clientHeight + margin;
+        }
+      }
+
+      function setActive(index: number) {
+        if (index === currentIndex) return;
+        entries.forEach((entry, i) => {
+          const active = i === index;
+          entry.link.classList.toggle('text-primary', active);
+          entry.link.classList.toggle('font-medium', active);
+          entry.link.classList.toggle('border-primary', active);
+          if (active) entry.link.setAttribute('aria-current', 'true');
+          else entry.link.removeAttribute('aria-current');
+        });
+        scrollListTo(entries[index].link);
+        currentIndex = index;
+      }
+
+      function updateActive() {
+        let activeIndex = 0;
+        const threshold = window.scrollY + OFFSET;
+        for (let i = 0; i < entries.length; i++) {
+          if (entries[i].target.getBoundingClientRect().top + window.scrollY <= threshold) {
+            activeIndex = i;
+          } else {
+            break;
           }
         }
-      },
-      { rootMargin: '-80px 0px -70% 0px', threshold: 0 }
-    );
-    links.forEach((l) => {
-      const el = document.getElementById(l.dataset.toc!);
-      if (el) observer.observe(el);
-      l.addEventListener('click', (e) => {
-        e.preventDefault();
-        const el = document.getElementById(l.dataset.toc!);
-        if (el) {
-          const top = el.getBoundingClientRect().top + window.scrollY - 80;
-          window.scrollTo({ top, behavior: 'smooth' });
-          history.replaceState(null, '', '#' + l.dataset.toc);
+        if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
+          activeIndex = entries.length - 1;
         }
+        setActive(activeIndex);
+      }
+
+      function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          updateActive();
+          ticking = false;
+        });
+      }
+
+      links.forEach((link) => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const el = document.getElementById(link.dataset.toc!);
+          if (el) {
+            const top = el.getBoundingClientRect().top + window.scrollY - 80;
+            window.scrollTo({ top, behavior: 'smooth' });
+            history.replaceState(null, '', '#' + link.dataset.toc);
+            const index = entries.findIndex((entry) => entry.link === link);
+            if (index >= 0) setActive(index);
+          }
+        });
       });
-    });
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      updateActive();
+    }
   }
 </script>

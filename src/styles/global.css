@@ -357,6 +357,10 @@
   word-wrap: break-word;
 }
 .prose-blog > *:first-child { margin-top: 0; }
+.prose-blog h1 {
+  font-size: 1.875rem; font-weight: 700; margin-top: 3rem; margin-bottom: 1.25rem;
+  padding-bottom: 0.5rem; border-bottom: 2px solid var(--primary); scroll-margin-top: 5rem;
+}
 .prose-blog h2 {
   font-size: 1.5rem; font-weight: 700; margin-top: 2.5rem; margin-bottom: 1rem;
   padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); scroll-margin-top: 5rem;
